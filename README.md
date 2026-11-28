@@ -1,4 +1,4 @@
-All support will go toward improving the project, including infrastructure costs and monthly Cloudflare bills when usage exceeds plan limits.
+All support will go toward improving the projects.
 
 <div align="center">
   <p><a href="https://playy.online/">playy.online</a></p>
