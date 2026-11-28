@@ -180,6 +180,29 @@ document.documentElement.dataset.theme=(t==="light")?"light":"dark";})();</scrip
   .foot-in .spacer{flex:1;}
   .foot-in img{display:block;opacity:.8;}
 
+  /* ---------- quiet, theme-aware support link ---------- */
+  .coffee-support{
+    margin-top:16px;padding-top:15px;border-top:1px solid var(--line);
+    display:flex;align-items:center;justify-content:flex-end;
+    flex-wrap:wrap;gap:9px 13px;font-family:var(--mono);font-size:11px;
+  }
+  .coffee-support-note{color:var(--slate);}
+  .coffee-support-link{
+    display:inline-flex;align-items:center;gap:7px;min-height:34px;
+    padding:6px 12px;border:1px solid var(--amber);border-radius:999px;
+    background:var(--paper-2);color:var(--amber-deep);
+    font:600 12px/1.2 var(--mono);text-decoration:none;
+    transition:background .16s ease,color .16s ease,border-color .16s ease;
+  }
+  .coffee-support-link:hover,.coffee-support-link:focus-visible{
+    background:var(--amber);color:var(--paper);border-color:var(--amber);
+  }
+  .coffee-support-link:focus-visible{outline:2px solid var(--ink);outline-offset:3px;}
+  .coffee-support-link svg{width:15px;height:15px;flex:0 0 auto;}
+  @media(max-width:540px){
+    .coffee-support{justify-content:center;text-align:center;}
+  }
+
   /* entrance — one quiet pass, respected when reduced */
   .rise{opacity:0;transform:translateY(10px);animation:rise .55s cubic-bezier(.2,.7,.2,1) forwards;}
   @keyframes rise{to{opacity:1;transform:none;}}
@@ -286,6 +309,13 @@ document.documentElement.dataset.theme=(t==="light")?"light":"dark";})();</scrip
     <a href="https://speed.playy.online/">speed test</a>
     <a href="https://speed.playy.online/map">global map</a>
     <a href="https://worldflagcounter.com/details/iHn" title="Visitor flags"><img src="https://worldflagcounter.com/iHn/" alt="Flag Counter" height="18"></a>
+  </div>
+  <div class="wrap coffee-support">
+    <span class="coffee-support-note">Support independent projects and hosting</span>
+    <a class="coffee-support-link" href="https://buymeacoffee.com/kndpz" target="_blank" rel="noopener noreferrer" aria-label="Buy me a coffee — support playy.online">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13v7a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8Z"/><path d="M17 9h2a3 3 0 0 1 0 6h-2"/><path d="M8 2v3M12 2v3M16 2v3"/></svg>
+      Buy me a coffee
+    </a>
   </div>
 </footer>
 
