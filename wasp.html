@@ -83,6 +83,33 @@ footer{margin-top:auto;border-top:1px solid var(--line);padding:25px 0 31px}.foo
 .android-device img{width:100%;height:100%;display:block;object-fit:cover;object-position:center top}
 .wasp-android-caption{color:#A2B098;font:11px var(--mono);text-align:center}
 @media(max-width:760px){.wasp-android-feature{grid-template-columns:1fr}.wasp-android-visual{border-left:0;border-top:1px solid #344128}.wasp-android-downloads .btn{flex:1 1 180px}}
+/* Accessible WASP Android screenshot carousel — no external JS or CSS dependencies */
+.wasp-android-visual{gap:0}
+.wasp-android-gallery{width:100%;min-width:0;display:flex;flex-direction:column;align-items:center;gap:12px}
+.wasp-android-gallery .android-device{width:min(268px,100%);max-height:none;aspect-ratio:921 / 2048;border:7px solid #262B31;border-radius:33px;overflow:hidden;background:#101013;box-shadow:0 22px 40px rgba(0,0,0,.36)}
+.wasp-android-screen-trigger{display:block;border:0;padding:0;background:transparent;width:100%;height:100%;cursor:zoom-in}
+.wasp-android-screen-trigger img{display:block;width:100%;height:100%;object-fit:contain;object-position:center;transition:opacity .18s ease}
+.wasp-android-screen-trigger:focus-visible,.wasp-android-gallery button:focus-visible,.wasp-android-lightbox button:focus-visible{outline:3px solid #D4FA65;outline-offset:3px}
+.wasp-android-slide-controls{display:flex;align-items:center;justify-content:center;gap:13px;width:100%}
+.wasp-android-slide-arrow{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border:1px solid rgba(212,250,101,.4);border-radius:50%;background:rgba(10,18,10,.65);color:#D4FA65;font:600 22px/1 var(--body);cursor:pointer;transition:background .15s ease,border-color .15s ease}
+.wasp-android-slide-arrow:hover{background:rgba(212,250,101,.14);border-color:#D4FA65}
+.wasp-android-dots{display:flex;align-items:center;justify-content:center;gap:9px;min-height:30px}
+.wasp-android-dot{appearance:none;border:0;display:block;flex:none;width:11px;height:11px;padding:0;border-radius:50%;background:#5E655C;cursor:pointer;transition:background .2s ease,box-shadow .2s ease,transform .2s ease}
+.wasp-android-dot[aria-current="true"]{background:#D4FA65;box-shadow:0 0 12px rgba(212,250,101,.42);transform:scale(1.1)}
+.wasp-android-dot:hover{background:#B7D88B}
+.wasp-android-caption{font:11px/1.55 var(--mono);text-align:center;color:#A2B098;min-height:18px}
+.wasp-android-slide-hint{font:10px/1.5 var(--mono);color:#84947E;text-align:center;margin:0}
+.wasp-android-lightbox{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(96vw,740px);max-width:96vw;height:min(96dvh,1080px);max-height:96dvh;border:1px solid #566549;border-radius:19px;background:#101711;color:#EFF4E7;padding:14px;box-shadow:0 30px 90px #000C;overflow:hidden}
+.wasp-android-lightbox::backdrop{background:rgba(0,0,0,.88)}
+.wasp-android-lightbox-content{display:flex;flex-direction:column;align-items:center;height:100%;gap:9px}
+.wasp-android-lightbox-bar{display:flex;align-items:center;justify-content:space-between;gap:15px;width:100%;font:600 13px var(--body)}
+.wasp-android-lightbox-close{border:1px solid #495740;background:#202821;color:#EAF3DF;border-radius:50%;width:36px;height:36px;flex:none;font:27px/1 var(--body);cursor:pointer}
+.wasp-android-lightbox-stage{display:flex;align-items:center;justify-content:center;gap:9px;flex:1;min-height:0;width:100%}
+.wasp-android-lightbox-stage img{display:block;min-height:0;max-width:min(70vw,480px);max-height:100%;width:auto;height:auto;object-fit:contain;border-radius:12px}
+.wasp-android-lightbox-stage .wasp-android-slide-arrow{flex:0 0 36px;width:36px;height:36px}
+.wasp-android-lightbox-status{font:11px var(--mono);color:#A2B098;margin:0;text-align:center}
+@media(max-width:420px){.wasp-android-gallery .android-device{width:min(250px,100%)}.wasp-android-lightbox{padding:10px}.wasp-android-lightbox-stage{gap:3px}.wasp-android-lightbox-stage img{max-width:calc(100vw - 116px)}.wasp-android-lightbox-stage .wasp-android-slide-arrow{width:30px;height:30px;flex-basis:30px}}
+@media(prefers-reduced-motion:reduce){.wasp-android-dot,.wasp-android-slide-arrow,.wasp-android-screen-trigger img{transition:none}}
 </style>
 </head>
 <body>
@@ -165,11 +192,41 @@ footer{margin-top:auto;border-top:1px solid var(--line);padding:25px 0 31px}.foo
     <p class="wasp-android-note">Android 8.0 or newer · APK distributed through GitHub Releases · Active development. Android may ask permission to install apps from your browser. Only install APKs from the official release page.</p>
    </div>
    <div class="wasp-android-visual">
-    <div class="android-device"><img src="wasp-assets/wasp-android-playing.webp" alt="WASP Android Playing screen with album artwork, song information, playback controls and bottom navigation" loading="lazy" width="460" height="1024"></div>
-    <div class="wasp-android-caption">WASP Android interface · development build</div>
+    <div class="wasp-android-gallery" id="waspAndroidGallery" role="region" aria-roledescription="carousel" aria-label="WASP Android app screenshot gallery" tabindex="0">
+     <div class="android-device">
+      <button class="wasp-android-screen-trigger" type="button" id="waspAndroidZoom" aria-label="Enlarge Home screenshot">
+       <img id="waspAndroidSlide" src="wasp-assets/android-preview/home.webp" alt="WASP Android Home: artists, albums, songs and bottom navigation" loading="lazy" width="921" height="2048">
+      </button>
+     </div>
+     <div class="wasp-android-slide-controls" aria-label="Screenshot navigation">
+      <button class="wasp-android-slide-arrow" type="button" data-wasp-slide-step="-1" aria-label="Previous screenshot">&#8249;</button>
+      <div class="wasp-android-dots" role="group" aria-label="Choose an app screenshot">
+       <button class="wasp-android-dot" type="button" data-wasp-slide-index="0" aria-label="Show Home" aria-current="true"></button>
+       <button class="wasp-android-dot" type="button" data-wasp-slide-index="1" aria-label="Show Home with player" aria-current="false"></button>
+       <button class="wasp-android-dot" type="button" data-wasp-slide-index="2" aria-label="Show Now Playing" aria-current="false"></button>
+       <button class="wasp-android-dot" type="button" data-wasp-slide-index="3" aria-label="Show Recently Listened" aria-current="false"></button>
+       <button class="wasp-android-dot" type="button" data-wasp-slide-index="4" aria-label="Show Playlists" aria-current="false"></button>
+       <button class="wasp-android-dot" type="button" data-wasp-slide-index="5" aria-label="Show Menu" aria-current="false"></button>
+      </div>
+      <button class="wasp-android-slide-arrow" type="button" data-wasp-slide-step="1" aria-label="Next screenshot">&#8250;</button>
+     </div>
+     <div class="wasp-android-caption" id="waspAndroidSlideCaption">Home · 1 of 6</div>
+     <p class="wasp-android-slide-hint">Tap a screenshot to enlarge · swipe or select a dot</p>
+    </div>
    </div>
   </div>
  </section>
+ <dialog class="wasp-android-lightbox" id="waspAndroidLightbox" aria-label="Enlarged WASP Android screenshots">
+  <div class="wasp-android-lightbox-content">
+   <div class="wasp-android-lightbox-bar"><span id="waspAndroidLightboxTitle">Home</span><button class="wasp-android-lightbox-close" type="button" id="waspAndroidLightboxClose" aria-label="Close enlarged screenshot">&times;</button></div>
+   <div class="wasp-android-lightbox-stage">
+    <button class="wasp-android-slide-arrow" type="button" data-wasp-modal-step="-1" aria-label="Previous enlarged screenshot">&#8249;</button>
+    <img id="waspAndroidLightboxImage" src="wasp-assets/android-preview/home.webp" alt="WASP Android Home screen" width="921" height="2048">
+    <button class="wasp-android-slide-arrow" type="button" data-wasp-modal-step="1" aria-label="Next enlarged screenshot">&#8250;</button>
+   </div>
+   <p class="wasp-android-lightbox-status" id="waspAndroidLightboxStatus">1 of 6 · Use arrow keys to browse</p>
+  </div>
+ </dialog>
  <section id="mobile">
   <div class="seclab"><h2>Use other mobile players</h2><span class="rule"></span><span class="note">optional Mobile Bridge · Subsonic / OpenSubsonic</span></div>
   <div class="two-col">
@@ -235,6 +292,84 @@ footer{margin-top:auto;border-top:1px solid var(--line);padding:25px 0 31px}.foo
 <script>
 (function(){const btn=document.getElementById('themeBtn'),meta=document.querySelector('meta[name="theme-color"]');function paint(){const dark=document.documentElement.dataset.theme!=='light';btn.textContent=dark?'☀ Light':'☾ Dark';meta.content=dark?'#0E131C':'#FAF9F5';}btn.addEventListener('click',()=>{const next=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=next;try{localStorage.setItem('playy-theme',next)}catch(e){}paint()});paint()})();
 document.getElementById('year').textContent=new Date().getFullYear();
+/* WASP Android product screenshots: real app captures, accessible navigation, and optional zoom */
+(function () {
+ const gallery = document.getElementById('waspAndroidGallery');
+ if (!gallery) return;
+ const image = document.getElementById('waspAndroidSlide');
+ const caption = document.getElementById('waspAndroidSlideCaption');
+ const zoom = document.getElementById('waspAndroidZoom');
+ const dialog = document.getElementById('waspAndroidLightbox');
+ const dialogImage = document.getElementById('waspAndroidLightboxImage');
+ const dialogTitle = document.getElementById('waspAndroidLightboxTitle');
+ const dialogStatus = document.getElementById('waspAndroidLightboxStatus');
+ const dots = Array.from(gallery.querySelectorAll('[data-wasp-slide-index]'));
+ const slides = [
+  { title:'Home', file:'home.webp', description:'WASP Android Home showing artists, albums, songs and bottom navigation' },
+  { title:'Home with player', file:'home-controls.webp', description:'WASP Android Home with floating playback controls for the currently playing song' },
+  { title:'Now Playing', file:'playing.webp', description:'WASP Android Now Playing with album art, track details, radio and playback controls' },
+  { title:'Recently Listened', file:'recently-listened.webp', description:'WASP Android Recently Listened showing currently streaming songs' },
+  { title:'Playlists', file:'playlists.webp', description:'WASP Android Playlists displaying server playlist covers and track counts' },
+  { title:'Menu', file:'menu.webp', description:'WASP Android Menu with navigation shortcuts to music library sections' }
+ ];
+ const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ let current = 0;
+ let intervalId = null;
+ let touchStartX = null;
+ let ignoreZoomClick = false;
+ function source(slide) { return 'wasp-assets/android-preview/' + slide.file; }
+ function render(index) {
+  current = (index + slides.length) % slides.length;
+  const item = slides[current];
+  image.src = source(item);
+  image.alt = item.description;
+  zoom.setAttribute('aria-label', 'Enlarge ' + item.title + ' screenshot');
+  caption.textContent = item.title + ' · ' + (current + 1) + ' of ' + slides.length;
+  dots.forEach((dot,i) => dot.setAttribute('aria-current', i === current ? 'true' : 'false'));
+  dialogImage.src = source(item);
+  dialogImage.alt = item.description;
+  dialogTitle.textContent = item.title;
+  dialogStatus.textContent = (current + 1) + ' of ' + slides.length + ' · Use arrow keys to browse';
+ }
+ function stopAuto() { if (intervalId !== null) { clearInterval(intervalId); intervalId = null; } }
+ function startAuto() {
+  stopAuto();
+  if (reduceMotion || document.hidden || dialog.open || gallery.matches(':hover') || gallery.contains(document.activeElement)) return;
+  intervalId = window.setInterval(() => {
+   if (!document.hidden && !dialog.open && !gallery.matches(':hover') && !gallery.contains(document.activeElement)) render(current + 1);
+  }, 6500);
+ }
+ function go(index) { render(index); startAuto(); }
+ dots.forEach(dot => dot.addEventListener('click', () => go(Number(dot.dataset.waspSlideIndex))));
+ gallery.querySelectorAll('[data-wasp-slide-step]').forEach(button => button.addEventListener('click', () => go(current + Number(button.dataset.waspSlideStep))));
+ gallery.addEventListener('keydown', event => {
+  if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') { event.preventDefault(); go(current + (event.key === 'ArrowRight' ? 1 : -1)); }
+ });
+ gallery.addEventListener('touchstart', event => { touchStartX = event.touches.length === 1 ? event.touches[0].clientX : null; }, {passive:true});
+ gallery.addEventListener('touchend', event => {
+  if (touchStartX === null || !event.changedTouches.length) return;
+  const delta = event.changedTouches[0].clientX - touchStartX; touchStartX = null;
+  if (Math.abs(delta) >= 45) { ignoreZoomClick = true; go(current + (delta < 0 ? 1 : -1)); window.setTimeout(() => { ignoreZoomClick = false; }, 250); }
+ }, {passive:true});
+ gallery.addEventListener('mouseenter', stopAuto);
+ gallery.addEventListener('mouseleave', startAuto);
+ gallery.addEventListener('focusin', stopAuto);
+ gallery.addEventListener('focusout', () => { window.setTimeout(startAuto, 0); });
+ document.addEventListener('visibilitychange', startAuto);
+ zoom.addEventListener('click', () => { if (ignoreZoomClick) return; if (typeof dialog.showModal === 'function') { dialog.showModal(); stopAuto(); render(current); } });
+ document.getElementById('waspAndroidLightboxClose').addEventListener('click', () => dialog.close());
+ dialog.querySelectorAll('[data-wasp-modal-step]').forEach(button => button.addEventListener('click', () => render(current + Number(button.dataset.waspModalStep))));
+ dialog.addEventListener('keydown', event => {
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); render(current + (event.key === 'ArrowRight' ? 1 : -1)); }
+ });
+ dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+ dialog.addEventListener('close', startAuto);
+ // Preload remaining images in idle time for seamless click-through, without blocking the page.
+ const prefetch = () => slides.slice(1).forEach(item => { const preload = new Image(); preload.src = source(item); });
+ if ('requestIdleCallback' in window) window.requestIdleCallback(prefetch); else window.setTimeout(prefetch, 1500);
+ render(0);
+ startAuto();
+})();
 </script>
 </body>
 </html>
