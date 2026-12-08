@@ -1,0 +1,14 @@
+playy.online — WASP Android app website integration
+===============================================
+
+Files changed or added:
+- index.html — Android app listed in Projects and linked in footer
+- wasp.html — direct APK download, dedicated Android section, and corrected Mobile Bridge wording
+- wasp-assets/wasp-android-playing.webp — optimized screenshot supplied by the user
+- README.md — project download links
+
+For existing site deployments upload ONLY those 4 changed files to the same paths.
+Do not upload the APK to the playy.online site: the download link points to GitHub's latest signed release.
+
+The WASP Android app itself, music servers, database, playback code and existing site
+projects are not modified by this website update.

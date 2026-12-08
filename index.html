@@ -233,7 +233,7 @@ document.documentElement.dataset.theme=(t==="light")?"light":"dark";})();</scrip
       <h1 class="rise" style="animation-delay:.05s">Built for the browser.<br>Running <em>right now</em>.</h1>
       <p class="lede rise" style="animation-delay:.1s">
         playy.online is an independent home for browser projects and self-hostable tools.
-        Start listening on <b>WASP</b> as a guest, explore the other projects, or run a server of your own.
+        Start listening on <b>WASP</b> as a guest, take your library on the go with <b>WASP for Android</b>, explore other projects, or run a server of your own.
         <b>Where supported, service latency is measured from your connection.</b>
       </p>
     </div>
@@ -306,6 +306,7 @@ document.documentElement.dataset.theme=(t==="light")?"light":"dark";})();</scrip
     <span>© <span id="year"></span> playy.online — independent web studio</span>
     <span class="spacer"></span>
     <a href="/wasp.html">WASP</a>
+    <a href="/wasp.html#wasp-android">WASP for Android</a>
     <a href="https://speed.playy.online/">speed test</a>
     <a href="https://speed.playy.online/map">global map</a>
     <a href="https://worldflagcounter.com/details/iHn" title="Visitor flags"><img src="https://worldflagcounter.com/iHn/" alt="Flag Counter" height="18"></a>
@@ -329,13 +330,22 @@ document.documentElement.dataset.theme=(t==="light")?"light":"dark";})();</scrip
   const PROJECTS = [
     {
       name: "WASP",
-      desc: "Peer-to-peer music for everyone: listen as a guest, connect Subsonic mobile apps, or host your own library and grow the HIVE.",
+      desc: "Peer-to-peer music for everyone: listen as a guest, get WASP for Android, or host your own library and grow the HIVE.",
       url: "/wasp.html",
       displayUrl: "wasp.playy.online · project page",
       probe: "https://wasp.playy.online/",
       logo: "wasp-assets/wasp-mascot.png",
-      tags: ["OpenSubsonic", "Docker + Cloudflare", "In development"],
+      tags: ["Android app", "OpenSubsonic", "Docker + Cloudflare", "In development"],
       featured: true,
+      live: true,
+    },
+    {
+      name: "WASP for Android",
+      desc: "The dedicated WASP music player for Android. Connect your own server, browse playlists and artists, and manage music saved on your phone.",
+      url: "/wasp.html#wasp-android",
+      displayUrl: "Android 8.0+ · Download APK / Releases",
+      probe: null, // project information page on this site
+      logo: "wasp-assets/wasp-mascot.png",
       live: true,
     },
     {

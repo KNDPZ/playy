@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WASP — Peer-to-peer music, hosted your way | playy.online</title>
-<meta name="description" content="Discover WASP, playy.online's peer-to-peer music webapp. Listen without an account, use compatible Subsonic mobile clients, or self-host on Docker or Cloudflare and help grow the HIVE.">
+<title>WASP — Peer-to-peer music and Android app | playy.online</title>
+<meta name="description" content="Discover WASP, playy.online's peer-to-peer music webapp. Listen without an account, download WASP for Android, use compatible Subsonic mobile clients, or self-host on Docker or Cloudflare and help grow the HIVE.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://playy.online/wasp.html">
 <meta property="og:title" content="WASP — Your music. Your server. Our HIVE.">
-<meta property="og:description" content="Discover music, connect Subsonic/OpenSubsonic mobile players, or host your own WASP server with Docker or Cloudflare. Join the peer-to-peer music HIVE.">
+<meta property="og:description" content="Discover music, download the Android app, connect Subsonic/OpenSubsonic mobile players, or host your own WASP server with Docker or Cloudflare. Join the peer-to-peer music HIVE.">
 <meta property="og:image" content="https://playy.online/wasp-assets/wasp-brand-full.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0E131C">
@@ -64,13 +64,32 @@ footer{margin-top:auto;border-top:1px solid var(--line);padding:25px 0 31px}.foo
 @media(max-width:760px){.seclab h2{white-space:normal}.app-grid{grid-template-columns:1fr}.app-featured{grid-template-columns:1fr}nav.main{display:none}.crumb{display:none}.topbar{gap:12px}.topbar #themeBtn{margin-left:auto}.wrap{padding:0 18px}.hero{padding-top:44px}.hero-art{min-height:310px}.features,.two-col,.steps,.band-inner{grid-template-columns:1fr}.band-visual{border-left:0;border-top:1px solid #30372D}.seclab .note{display:none}.join{grid-template-columns:1fr}.join .cta-actions{justify-content:flex-start}.device-panel{grid-template-columns:140px 1fr;gap:15px;padding:14px}}
 @media(max-width:420px){.hero h1{font-size:38px}.device-panel{grid-template-columns:1fr}.device-panel img{max-height:300px;width:auto;max-width:80%;margin:auto}.hero-art{padding:22px}.network .node{padding:10px 4px;min-height:80px}.network .node strong{font-size:11px}.network .node small{font-size:8px}.network .center-node img{width:35px;height:35px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}
+/* Dedicated WASP Android app feature — harmonizes with WASP accent and light/dark studio theme */
+.wasp-android-feature{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(260px,.85fr);gap:0;align-items:stretch;border:1px solid var(--card-line);border-radius:19px;overflow:hidden;background:var(--card)}
+.wasp-android-copy{padding:clamp(25px,4.3vw,44px);display:flex;flex-direction:column;justify-content:center}
+.wasp-android-kicker{display:flex;align-items:center;gap:10px;font:600 11px var(--mono);letter-spacing:.085em;text-transform:uppercase;color:var(--amber)}
+.wasp-android-kicker img{width:37px;height:37px;object-fit:contain}
+.wasp-android-copy h3{font:800 clamp(28px,3.7vw,43px)/1.12 var(--display);letter-spacing:-.04em;margin:17px 0 17px}
+.wasp-android-copy h3 em{color:var(--amber);font-style:normal}
+.wasp-android-copy>p:not(.wasp-android-note){color:var(--slate);font-size:15px;margin:0 0 21px;max-width:54ch}
+.wasp-android-benefits{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.wasp-android-benefits li{display:flex;gap:11px;align-items:flex-start;font-size:13.5px;color:var(--slate);line-height:1.55}
+.wasp-android-benefits .tick{display:grid;place-items:center;width:21px;height:21px;line-height:1;flex:0 0 21px;border-radius:50%;background:rgba(130,165,40,.13);color:var(--amber);font-weight:700}
+.wasp-android-downloads{display:flex;flex-wrap:wrap;gap:10px;margin-top:27px}
+.wasp-android-downloads .btn{min-width:182px;text-align:center}
+.wasp-android-note{margin:14px 0 0!important;color:var(--slate);font-size:11.5px!important;line-height:1.7;max-width:62ch}
+.wasp-android-visual{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;min-width:0;padding:30px 24px;background:radial-gradient(ellipse at 50% 31%,rgba(212,250,101,.14),transparent 66%),#111812;border-left:1px solid #344128}
+.android-device{width:min(260px,100%);max-height:500px;aspect-ratio:460/965;border:7px solid #262B31;border-radius:33px;overflow:hidden;background:#101013;box-shadow:0 22px 40px rgba(0,0,0,.36)}
+.android-device img{width:100%;height:100%;display:block;object-fit:cover;object-position:center top}
+.wasp-android-caption{color:#A2B098;font:11px var(--mono);text-align:center}
+@media(max-width:760px){.wasp-android-feature{grid-template-columns:1fr}.wasp-android-visual{border-left:0;border-top:1px solid #344128}.wasp-android-downloads .btn{flex:1 1 180px}}
 </style>
 </head>
 <body>
 <header class="top"><div class="wrap topbar">
   <a href="/" class="wordmark" aria-label="playy.online home">playy<span class="tld">.online</span></a>
   <span class="crumb">/ projects / <b>WASP</b></span>
-  <nav class="main" aria-label="Page sections"><a href="#features">Features</a><a href="#mobile">Mobile</a><a href="#android-apps">Android apps</a><a href="#host">Host a server</a><a href="#hive">The HIVE</a></nav>
+  <nav class="main" aria-label="Page sections"><a href="#features">Features</a><a href="#wasp-android">Android app</a><a href="#mobile">Mobile Bridge</a><a href="#host">Host a server</a><a href="#hive">The HIVE</a></nav>
   <button id="themeBtn" type="button" aria-label="Switch color theme">☀ Light</button>
 </div></header>
 <main>
@@ -82,9 +101,10 @@ footer{margin-top:auto;border-top:1px solid var(--line);padding:25px 0 31px}.foo
    <p class="lede"><strong>WASP</strong> is a self-hostable, peer-to-peer music webapp. Discover tracks across connected WASP servers, build playlists, listen instantly as a guest, or bring your own music library into the network.</p>
    <div class="ctas">
     <a class="btn primary" href="https://wasp.playy.online/" target="_blank" rel="noopener">▶ Listen on WASP ↗</a>
+    <a class="btn ghost" href="#wasp-android">↓ Get WASP for Android</a>
     <a class="btn ghost" href="https://github.com/KNDPZ/WASP" target="_blank" rel="noopener">Source on GitHub ↗</a>
    </div>
-   <div class="chips"><span>No sign-in needed to listen</span><span>Subsonic / OpenSubsonic</span><span>Docker + Cloudflare</span><span>Federated P2P music</span></div>
+   <div class="chips"><span>Dedicated Android app</span><span>No sign-in needed to listen</span><span>Subsonic / OpenSubsonic</span><span>Docker + Cloudflare</span><span>Federated P2P music</span></div>
   </div>
   <div class="hero-art" aria-label="Official WASP identity and illustrated peer network">
    <img class="brand-img" src="wasp-assets/wasp-brand-full.png" alt="Official WASP yellow wasp mascot and white WASP wordmark">
@@ -103,7 +123,7 @@ footer{margin-top:auto;border-top:1px solid var(--line);padding:25px 0 31px}.foo
    <article class="card"><span class="symbol">⟷</span><span class="kicker">02 / connect</span><h3>Peer-to-peer discovery</h3><p>Explore permitted libraries across connected WASP hosts. The network can grow without putting every MP3 on a single central server.</p></article>
    <article class="card"><span class="symbol">♫</span><span class="kicker">03 / create</span><h3>Playlists, favorites and search</h3><p>Explore albums, artists and tracks; create playlists, discover public playlists and save music you want to hear again.</p></article>
    <article class="card"><span class="symbol">◉</span><span class="kicker">04 / what's live</span><h3>See what the HIVE plays</h3><p>Follow recently listened tracks and anonymous current streaming activity where supported. No listener names are needed.</p></article>
-   <article class="card"><span class="symbol">▣</span><span class="kicker">05 / mobile</span><h3>OpenSubsonic compatibility</h3><p>Connect a supported Android or iOS Subsonic/OpenSubsonic client through WASP's optional <strong>Mobile Bridge</strong> instead of installing a dedicated WASP app.</p></article>
+   <article class="card"><span class="symbol">▣</span><span class="kicker">05 / mobile</span><h3>Listen on Android</h3><p>Get the <a href="#wasp-android"><strong>official WASP Android app</strong></a>, or connect supported third-party Android and iOS players through the optional OpenSubsonic Mobile Bridge.</p></article>
    <article class="card"><span class="symbol">⬡</span><span class="kicker">06 / your host</span><h3>Run the music, your way</h3><p>Deploy on <strong>Cloudflare Workers</strong> or <strong>Docker / Portainer</strong>. Upload music or index an existing host folder on Docker, then decide whether to share your library.</p></article>
   </div>
  </section>
@@ -125,13 +145,38 @@ footer{margin-top:auto;border-top:1px solid var(--line);padding:25px 0 31px}.foo
    </div></div>
   </div></div>
  </section>
+ <section id="wasp-android" aria-labelledby="wasp-android-heading">
+  <div class="seclab"><h2 id="wasp-android-heading">WASP for Android</h2><span class="rule"></span><span class="note">official app · Android 8.0+</span></div>
+  <div class="wasp-android-feature">
+   <div class="wasp-android-copy">
+    <div class="wasp-android-kicker"><img src="wasp-assets/wasp-mascot.png" alt="" width="37" height="37"><span>WASP · your music, on your phone</span></div>
+    <h3>The WASP experience.<br><em>Built for Android.</em></h3>
+    <p>Download the dedicated WASP Android app, connect your own WASP server, and take your music library with you. The familiar player, albums, playlists and server selector are all designed for your phone.</p>
+    <ul class="wasp-android-benefits">
+     <li><span class="tick" aria-hidden="true">✓</span><span>Connect your own WASP server or switch between saved servers.</span></li>
+     <li><span class="tick" aria-hidden="true">✓</span><span>Browse artists, albums, playlists, and your listening queue.</span></li>
+     <li><span class="tick" aria-hidden="true">✓</span><span>Save supported tracks for encrypted on-device listening; offline features remain in development.</span></li>
+     <li><span class="tick" aria-hidden="true">✓</span><span>Use playback controls from the app and supported Android media surfaces.</span></li>
+    </ul>
+    <div class="wasp-android-downloads">
+     <a class="btn primary" href="https://github.com/KNDPZ/WASP-mobile/releases/latest/download/WASP-Mobile-Slate.apk" target="_blank" rel="noopener noreferrer" aria-label="Download latest official WASP Android APK from GitHub Releases">↓ Download Android APK ↗</a>
+     <a class="btn ghost" href="https://github.com/KNDPZ/WASP-mobile/releases/latest" target="_blank" rel="noopener noreferrer">View latest release ↗</a>
+    </div>
+    <p class="wasp-android-note">Android 8.0 or newer · APK distributed through GitHub Releases · Active development. Android may ask permission to install apps from your browser. Only install APKs from the official release page.</p>
+   </div>
+   <div class="wasp-android-visual">
+    <div class="android-device"><img src="wasp-assets/wasp-android-playing.webp" alt="WASP Android Playing screen with album artwork, song information, playback controls and bottom navigation" loading="lazy" width="460" height="1024"></div>
+    <div class="wasp-android-caption">WASP Android interface · development build</div>
+   </div>
+  </div>
+ </section>
  <section id="mobile">
-  <div class="seclab"><h2>WASP on your phone</h2><span class="rule"></span><span class="note">Subsonic / OpenSubsonic</span></div>
+  <div class="seclab"><h2>Use other mobile players</h2><span class="rule"></span><span class="note">optional Mobile Bridge · Subsonic / OpenSubsonic</span></div>
   <div class="two-col">
    <div class="mobile-content">
     <p class="eyebrow">WASP Mobile Bridge · v16</p>
-    <h3>Your favorite compatible music app. <span style="color:var(--amber)">WASP's music network.</span></h3>
-    <p>There's no separate WASP mobile app to install. WASP offers a <strong>Subsonic/OpenSubsonic API compatibility layer</strong> so third-party mobile players can browse supported music and playlists through the same native WASP backend.</p>
+    <h3>Prefer a third-party player? <span style="color:var(--amber)">Bring WASP along.</span></h3>
+    <p>Alongside the dedicated <a href="#wasp-android"><strong>WASP for Android app</strong></a>, WASP offers an optional <strong>Subsonic/OpenSubsonic API compatibility layer</strong>. That lets supported third-party Android and iOS players connect to a compatible WASP server.</p>
     <ol class="stages">
      <li><b>1</b><span><strong>Choose a supported client</strong>Use a Subsonic/OpenSubsonic-compatible Android or iOS music player.</span></li>
      <li><b>2</b><span><strong>Generate a device key</strong>Sign into WASP and open Account Settings → Mobile. The server administrator must first enable Mobile Bridge.</span></li>
@@ -146,8 +191,8 @@ footer{margin-top:auto;border-top:1px solid var(--line);padding:25px 0 31px}.foo
   </div>
  </section>
  <section id="android-apps" aria-labelledby="apps-heading">
-  <div class="seclab"><h2 id="apps-heading">Android apps for WASP Mobile Bridge</h2><span class="rule"></span><span class="note">Subsonic / OpenSubsonic</span></div>
-  <p class="apps-intro">WASP speaks the Subsonic/OpenSubsonic API through its optional Mobile Bridge, so you can choose a compatible Android music client. <strong>Subsonic Player</strong> comes first because it's the app used in our WASP integration tests. Other apps below are from the <a href="https://airsonic.github.io/docs/apps/" target="_blank" rel="noopener noreferrer">Airsonic client directory</a>. Client-specific features and compatibility vary.</p>
+  <div class="seclab"><h2 id="apps-heading">Third-party Android apps for Mobile Bridge</h2><span class="rule"></span><span class="note">Subsonic / OpenSubsonic</span></div>
+  <p class="apps-intro">These are alternatives to the <a href="#wasp-android">dedicated WASP Android app</a>. WASP also speaks the Subsonic/OpenSubsonic API through its optional Mobile Bridge, so you can use a compatible third-party Android music client. <strong>Subsonic Player</strong> comes first because it's the app used in our WASP integration tests. Other apps below are from the <a href="https://airsonic.github.io/docs/apps/" target="_blank" rel="noopener noreferrer">Airsonic client directory</a>. Client-specific features and compatibility vary.</p>
   <div class="app-grid">
    <article class="app-entry app-featured">
     <div><span class="app-chip">Tested with WASP · First recommendation</span><h3>Subsonic Player</h3><p>Our Android test client for connecting to WASP Mobile Bridge and browsing server/user/peer playlists. The app is developed by SirFoxior; this is distinct from the older official Subsonic Music Streamer app. Some advanced features are Navidrome-specific and may not work with WASP yet.</p></div>
@@ -185,7 +230,7 @@ footer{margin-top:auto;border-top:1px solid var(--line);padding:25px 0 31px}.foo
 </main>
 <footer><div class="wrap foot-in">
  <span>© <span id="year"></span> playy.online — independent web studio</span><span class="spacer"></span>
- <a href="/">Studio home</a><a href="https://wasp.playy.online/" target="_blank" rel="noopener">WASP website</a><a href="https://github.com/KNDPZ/WASP" target="_blank" rel="noopener">Source &amp; issues</a>
+ <a href="/">Studio home</a><a href="#wasp-android">WASP for Android</a><a href="https://wasp.playy.online/" target="_blank" rel="noopener">WASP website</a><a href="https://github.com/KNDPZ/WASP" target="_blank" rel="noopener">Source &amp; issues</a>
 </div></footer>
 <script>
 (function(){const btn=document.getElementById('themeBtn'),meta=document.querySelector('meta[name="theme-color"]');function paint(){const dark=document.documentElement.dataset.theme!=='light';btn.textContent=dark?'☀ Light':'☾ Dark';meta.content=dark?'#0E131C':'#FAF9F5';}btn.addEventListener('click',()=>{const next=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=next;try{localStorage.setItem('playy-theme',next)}catch(e){}paint()});paint()})();

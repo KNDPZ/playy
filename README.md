@@ -11,3 +11,13 @@ All support will go toward improving the projects.
     </a>
   </p>
 </div>
+
+## WASP for Android on playy.online
+
+The homepage now lists **WASP for Android**, and `/wasp.html#wasp-android` has a dedicated app section with a screenshot, features and install links.
+
+- [WASP Android landing section](https://playy.online/wasp.html#wasp-android)
+- [Latest signed WASP APK](https://github.com/KNDPZ/WASP-mobile/releases/latest/download/WASP-Mobile-Slate.apk)
+- [Android release page](https://github.com/KNDPZ/WASP-mobile/releases/latest)
+
+Android 8.0+ is required. The app is distributed as a signed APK via the official WASP-mobile repository, not hosted on playy.online. Android may require permission to install apps from your browser.
