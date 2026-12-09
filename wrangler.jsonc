@@ -16,7 +16,7 @@
     {
       "binding": "ANDROID_TELEMETRY",
       "database_name": "wasp-android-telemetry",
-      "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_UUID",
+      "database_id": "YOUR_ACTUAL_D1_UUID",
       "migrations_dir": "worker/migrations"
     }
   ]
