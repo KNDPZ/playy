@@ -1,0 +1,13 @@
+{
+  "name": "playy-worker-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "d1:migrate": "wrangler d1 migrations apply wasp-android-telemetry --remote",
+    "check": "node --check src/index.js && node --check worker/android-telemetry.js && node --check public/wasp-android-telemetry.js"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

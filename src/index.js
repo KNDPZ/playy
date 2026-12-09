@@ -1,17 +1,21 @@
-{
-  "name": "playy",
-  "main": "src/index.js",
-  "compatibility_date": "2026-12-10",
-  "assets": {
-    "directory": "./public",
-    "binding": "ASSETS",
-    "run_worker_first": ["/api/wasp-android/*"]
-  },
-  "d1_databases": [
-    {
-      "binding": "ANDROID_TELEMETRY",
-      "database_name": "wasp-android-telemetry",
-      "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+import { handleWaspAndroidTelemetry } from '../worker/android-telemetry.js';
+
+// The Android app alone initiates POST telemetry requests. The website
+// only reads aggregated /stats, and static files are handled by ASSETS.
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname.startsWith('/api/wasp-android/telemetry')) {
+      const telemetry = await handleWaspAndroidTelemetry(request, env);
+      return telemetry ?? new Response('Not found', {status: 404});
     }
-  ]
-}
+    if (url.pathname.startsWith('/api/')) {
+      return new Response('Not found', {status: 404});
+    }
+    if (url.pathname === '/wasp' || url.pathname === '/wasp/') {
+      const mapped = new URL('/wasp.html', url);
+      return env.ASSETS.fetch(new Request(mapped, request));
+    }
+    return env.ASSETS.fetch(request);
+  }
+};
