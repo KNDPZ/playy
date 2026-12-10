@@ -63,12 +63,21 @@ async function stats(env,period){
     db.prepare('SELECT COUNT(*) AS n FROM android_installs WHERE current_version_code=?').bind(latestCode).first(),
     db.prepare('SELECT COUNT(*) AS n FROM android_installs WHERE current_version_code=? AND last_seen >= ?').bind(latestCode,ago(720)).first(),
     db.prepare(`SELECT ${expr('first_seen',unit)} AS bucket, COUNT(*) AS n FROM android_installs WHERE first_seen >= ? GROUP BY bucket ORDER BY bucket`).bind(first).all(),
-    db.prepare(`SELECT ${expr('first_reported_at',unit)} AS bucket, COUNT(*) AS n FROM android_install_versions WHERE version_code=? AND first_reported_at >= ? GROUP BY bucket ORDER BY bucket`).bind(latestCode,first).all(),
-    unit==='hour'
-      ?db.prepare(`SELECT hour_bucket AS bucket, COUNT(*) AS n FROM android_presence_hours WHERE hour_bucket >= ? GROUP BY bucket ORDER BY bucket`).bind(keys[0]).all()
-      :db.prepare(`SELECT ${unit==='month'?'substr(day_bucket,1,7)':'day_bucket'} AS bucket, COUNT(DISTINCT install_hash) AS n FROM android_presence_days WHERE day_bucket >= ? GROUP BY bucket ORDER BY bucket`).bind(unit==='month'?keys[0]+'-01':keys[0]).all()
+    db.prepare(`SELECT ${expr('first_reported_at',unit)} AS bucket, COUNT(*) AS n FROM android_install_versions WHERE version_code=? AND first_reported_at >= ? GROUP BY bucket ORDER BY bucket`).bind(latestCode,first).all()
   ];
-  const [latestCount,latestActive,installRows,latestRows,presenceRows]=await Promise.all(basic);
+  const [latestCount,latestActive,installRows,latestRows]=await Promise.all(basic);
+  // GET statistics is read-only. Older deployments may lack migration 0002;
+  // use legacy last_seen values until hourly presence storage exists.
+  let presenceRows, presenceSource='hourly_presence';
+  try {
+    presenceRows=unit==='hour'
+      ?await db.prepare('SELECT hour_bucket AS bucket,COUNT(*) AS n FROM android_presence_hours WHERE hour_bucket >= ? GROUP BY bucket ORDER BY bucket').bind(keys[0]).all()
+      :await db.prepare(`SELECT ${unit==='month'?'substr(day_bucket,1,7)':'day_bucket'} AS bucket,COUNT(DISTINCT install_hash) AS n FROM android_presence_days WHERE day_bucket >= ? GROUP BY bucket ORDER BY bucket`).bind(unit==='month'?keys[0]+'-01':keys[0]).all();
+  } catch (error) {
+    if (!/no such table/i.test(String(error))) throw error;
+    presenceSource='legacy_last_seen';
+    presenceRows=await db.prepare(`SELECT ${expr('last_seen',unit)} AS bucket,COUNT(*) AS n FROM android_installs WHERE last_seen >= ? GROUP BY bucket ORDER BY bucket`).bind(first).all();
+  }
   const lookup=rows=>new Map((rows?.results||[]).map(row=>[row.bucket,Number(row.n||0)]));
   const iMap=lookup(installRows), lMap=lookup(latestRows), aMap=lookup(presenceRows);
   let installs=Number(totals?.n||0)-[...iMap.values()].reduce((a,b)=>a+b,0);
@@ -76,15 +85,15 @@ async function stats(env,period){
   const series=keys.map(key=>{
     const newInstalls=iMap.get(key)||0;
     installs+=newInstalls;upToDate+=lMap.get(key)||0;
-    return {bucket:key,installs,latest:Math.max(0,Math.min(installs,upToDate)),new_installs:newInstalls,checkins:aMap.get(key)||0};
+    return {bucket:key,installs,latest:Math.max(0,Math.min(installs,upToDate)),new_installs:newInstalls,active:aMap.get(key)||0,checkins:aMap.get(key)||0};
   });
   return {
-    period,timezone:'UTC',bucket_unit:unit,generated_at:nowIso,
+    period,timezone:'UTC',bucket_unit:unit,generated_at:nowIso,presence_source:presenceSource,
     total_installs:Number(totals?.n||0),active_24h:Number(activity?.h24||0),active_7d:Number(activity?.d7||0),active_30d:Number(activity?.d30||0),
     latest_reported_version:latest?.version||null,latest_reported_version_code:latestCode,
     latest_reported_installs:Number(latestCount?.n||0),latest_active_30d:Number(latestActive?.n||0),
     period_new_installs:[...iMap.values()].reduce((a,b)=>a+b,0),
-    series,definition:'Registered installations are permanent random IDs; latest means highest version reported by any device, not independently checked against GitHub. Hourly network-constrained presence check-ins are deduplicated per installation per UTC hour; check-in timing is approximate.'
+    series,definition:'Lifetime installs count one app-private random ID each. Activity counts distinct reporting installations per time bucket, not listening sessions or concurrent users. Without presence tables, approximate activity is derived from the last historical report. Hourly check-ins are best-effort and never require changing app playback.'
   };
 }
 export async function handleWaspAndroidTelemetry(request,env){
@@ -123,10 +132,40 @@ export async function handleWaspAndroidTelemetry(request,env){
     if(isNew||newer){
       sql.push(db.prepare('INSERT OR IGNORE INTO android_install_versions(install_hash,version_code,version_name,first_reported_at,event_kind) VALUES(?,?,?,?,?)').bind(hash,payload.version_code,payload.version_name,now,kind));
     }
-    const hour=now.slice(0,13)+':00', day=now.slice(0,10);
-    sql.push(db.prepare('INSERT INTO android_presence_hours(install_hash,hour_bucket,version_code) VALUES(?,?,?) ON CONFLICT(install_hash,hour_bucket) DO UPDATE SET version_code=MAX(version_code,excluded.version_code)').bind(hash,hour,payload.version_code));
-    sql.push(db.prepare('INSERT INTO android_presence_days(install_hash,day_bucket,last_seen,version_code) VALUES(?,?,?,?) ON CONFLICT(install_hash,day_bucket) DO UPDATE SET last_seen=excluded.last_seen,version_code=MAX(version_code,excluded.version_code)').bind(hash,day,now,payload.version_code));
+    // COMMIT THE INSTALL/VERSION FIRST. If the optional presence migration is
+    // missing, its failure must not roll back historical installs or upgrades.
     await db.batch(sql);
+    const hour=now.slice(0,13)+':00', day=now.slice(0,10);
+    const presenceWrites=()=>[
+      db.prepare('INSERT INTO android_presence_hours(install_hash,hour_bucket,version_code) VALUES(?,?,?) ON CONFLICT(install_hash,hour_bucket) DO UPDATE SET version_code=MAX(version_code,excluded.version_code)').bind(hash,hour,payload.version_code),
+      db.prepare('INSERT INTO android_presence_days(install_hash,day_bucket,last_seen,version_code) VALUES(?,?,?,?) ON CONFLICT(install_hash,day_bucket) DO UPDATE SET last_seen=excluded.last_seen,version_code=MAX(version_code,excluded.version_code)').bind(hash,day,now,payload.version_code)
+    ];
+    let presenceRecorded=false;
+    try {
+      await db.batch(presenceWrites());
+      presenceRecorded=true;
+    } catch (error) {
+      // If GitHub deployed the Worker but nobody ran migration 0002,
+      // bootstrap just the missing presence tables. Existing tables remain intact.
+      if (/no such table/i.test(String(error))) {
+        try {
+          await db.batch([
+            db.prepare('CREATE TABLE IF NOT EXISTS android_presence_hours (install_hash TEXT NOT NULL,hour_bucket TEXT NOT NULL,version_code INTEGER NOT NULL,PRIMARY KEY (install_hash,hour_bucket))'),
+            db.prepare('CREATE INDEX IF NOT EXISTS idx_android_presence_hours_hour ON android_presence_hours(hour_bucket)'),
+            db.prepare('CREATE TABLE IF NOT EXISTS android_presence_days (install_hash TEXT NOT NULL,day_bucket TEXT NOT NULL,last_seen TEXT NOT NULL,version_code INTEGER NOT NULL,PRIMARY KEY (install_hash,day_bucket))'),
+            db.prepare('CREATE INDEX IF NOT EXISTS idx_android_presence_days_day ON android_presence_days(day_bucket)'),
+            db.prepare('CREATE INDEX IF NOT EXISTS idx_android_installs_last_seen ON android_installs(last_seen)'),
+            db.prepare('CREATE INDEX IF NOT EXISTS idx_android_installs_version ON android_installs(current_version_code)')
+          ]);
+          await db.batch(presenceWrites());
+          presenceRecorded=true;
+        } catch (setupError) {
+          console.error('Presence schema setup failed (core install still saved)',setupError);
+        }
+      } else {
+        console.error('Presence write failed (core install still saved)',error);
+      }
+    }
     return reply({ok:true,recorded:isNew||newer,kind});
   }catch(error){console.error('Telemetry ingestion error',error);return reply({error:'Ingestion unavailable'},503);}
 }

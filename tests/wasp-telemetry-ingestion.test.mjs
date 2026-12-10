@@ -6,8 +6,9 @@ import {handleWaspAndroidTelemetry} from '../worker/android-telemetry.js';
 const ENDPOINT='https://playy.kirbydepaz1236834.workers.dev/api/wasp-android/telemetry';
 const SECRET='local-telemetry-test-secret-32-chars-minimum';
 const ID='f6ce8390-6954-4dc5-995c-3275eaf1ad06';
-function fakeD1(){
+function fakeD1({hasPresence=true}={}){
   const installs=new Map(),versions=new Map(),hours=new Map(),days=new Map();
+  let presenceTablesExist=hasPresence;
   function prepare(sql){
     const statement={sql,args:[],bind(...args){this.args=args;return this;},
       async first(){
@@ -38,8 +39,9 @@ function fakeD1(){
         let rows=[];
         if(sql.includes('FROM android_installs WHERE first_seen'))rows=[...installs].map(([id,v])=>({id,time:v.first})).filter(x=>x.time>=a[0]);
         else if(sql.includes('FROM android_install_versions WHERE version_code'))rows=[...versions].map(([id,v])=>({id,time:v.time,code:v.code})).filter(x=>x.code===a[0]&&x.time>=a[1]);
-        else if(sql.includes('FROM android_presence_hours'))rows=[...hours].map(([id,v])=>({id,time:v.hour})).filter(x=>x.time>=a[0]);
-        else if(sql.includes('FROM android_presence_days'))rows=[...days].map(([id,v])=>({id:id.split(':')[0],time:v.day})).filter(x=>x.time>=a[0]);
+        else if(sql.includes('FROM android_presence_hours')){if(!presenceTablesExist)throw Error('D1_ERROR: no such table: android_presence_hours');rows=[...hours].map(([id,v])=>({id,time:v.hour})).filter(x=>x.time>=a[0]);}
+        else if(sql.includes('FROM android_presence_days')){if(!presenceTablesExist)throw Error('D1_ERROR: no such table: android_presence_days');rows=[...days].map(([id,v])=>({id:id.split(':')[0],time:v.day})).filter(x=>x.time>=a[0]);}
+        else if(sql.includes('FROM android_installs WHERE last_seen'))rows=[...installs].map(([id,v])=>({id,time:v.last})).filter(x=>x.time>=a[0]);
         else throw Error('Unhandled all query: '+sql);
         for(const row of rows){
           const key=format(row.time);if(sql.includes('COUNT(DISTINCT')){
@@ -52,7 +54,11 @@ function fakeD1(){
     };return statement;
   }
   async function batch(stmts){
+    if(!presenceTablesExist&&stmts.some(({sql})=>sql.startsWith('INSERT INTO android_presence_')))
+      throw Error('D1_ERROR: no such table: android_presence_hours');
     for(const {sql,args:a} of stmts){
+      if(sql.startsWith('CREATE TABLE IF NOT EXISTS android_presence_')){presenceTablesExist=true;continue;}
+      if(sql.startsWith('CREATE INDEX IF NOT EXISTS'))continue;
       if(sql.startsWith('INSERT OR IGNORE INTO android_installs')){
         if(!installs.has(a[0]))installs.set(a[0],{first:a[1],last:a[2],version:a[3],code:a[4]});
       }else if(sql.startsWith('UPDATE android_installs SET last_seen=?,current_version')){
@@ -69,7 +75,7 @@ function fakeD1(){
     }
     return [];
   }
-  return {installs,versions,hours,days,prepare,batch};
+  return {installs,versions,hours,days,prepare,batch,get hasPresence(){return presenceTablesExist;}};
 }
 async function post(db,installId=ID,code=28,version='0.4.23',secret=SECRET){
   const body={install_id:installId,version_name:version,version_code:code,event_type:'presence'};
@@ -138,4 +144,43 @@ test('legacy v0.4.21 payload remains accepted; bad requests and missing secret c
   const saved=console.error;console.error=()=>{};
   try{assert.equal((await post(db,'f6ce8390-6954-4dc5-995c-3275eaf1ad11',28,'0.4.23','short')).status,503);}finally{console.error=saved;}
   assert.equal(db.installs.size,initial);
+});
+
+test('legacy install remains visible before migration, and the next POST auto-recovers missing presence tables',async()=>{
+  const db=fakeD1({hasPresence:false});
+  const hash=createHmac('sha256',SECRET).update(ID).digest('hex');
+  const previous=new Date().toISOString();
+  db.installs.set(hash,{first:previous,last:previous,version:'0.4.22',code:27});
+  db.versions.set(hash+':27',{code:27,version:'0.4.22',time:previous,kind:'first_launch'});
+  const before=await get(db);
+  assert.equal(before.total_installs,1);
+  assert.equal(before.active_24h,1);
+  assert.equal(before.presence_source,'legacy_last_seen');
+  assert.equal(before.series.at(-1).installs,1);
+  assert.equal(before.series.at(-1).active,1);
+  assert.equal(db.hasPresence,false); // READ-ONLY stats cannot mutate schema.
+  const upgrade=await post(db,ID,28,'0.4.23');
+  assert.deepEqual(upgrade,{status:200,ok:true,recorded:true,kind:'updated'});
+  assert.equal(db.installs.size,1); // Old installation ID was preserved.
+  assert.equal(db.installs.get(hash).code,28);
+  assert.equal(db.versions.size,2);
+  assert.equal(db.hasPresence,true); // The Worker bootstrapped only optional tables.
+  const after=await get(db);
+  assert.equal(after.total_installs,1);
+  assert.equal(after.active_24h,1);
+  assert.equal(after.presence_source,'hourly_presence');
+  assert.equal(after.series.at(-1).active,1);
+});
+
+test('same-version presence does not increase recorded installs, even after recovery',async()=>{
+  const db=fakeD1({hasPresence:false});
+  const first=await post(db,ID,28,'0.4.23');
+  assert.equal(first.status,200);
+  assert.equal(db.installs.size,1);
+  assert.equal(db.hasPresence,true);
+  const second=await post(db,ID,28,'0.4.23');
+  assert.equal(second.kind,'checkin');assert.equal(second.recorded,false);
+  assert.equal(db.installs.size,1);
+  assert.equal(db.hours.size,1);
+  assert.equal(db.days.size,1);
 });

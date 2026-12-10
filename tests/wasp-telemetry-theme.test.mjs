@@ -17,6 +17,13 @@ test('widget uses app site design system and labels all five periods', () => {
   for(const text of ["'Daily'", "'Weekly'", "'Monthly'", "'Yearly'", "'All time'", "Last 12 months"])
     assert.ok(js.includes(text),text);
   assert.ok(!js.includes('19 months'));
+  assert.match(js,/Android popularity &amp; activity/);
+  assert.match(js,/Registered installs/);
+  assert.match(js,/Active installations/);
+  assert.ok(!js.includes('wasp-telemetry-summary'));
+  assert.ok(!js.includes('wasp-telemetry-adoption'));
+  assert.ok(!js.includes('waspTelemetryLatest'));
+  assert.ok(js.includes("area('active')"));
   assert.ok(js.includes("toggle.addEventListener('click'"));
   assert.ok(js.includes('if(expand)'));
   assert.match(html,/\.wasp-telemetry-stat\{[^}]*var\(--paper2\)/);
