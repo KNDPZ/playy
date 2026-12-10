@@ -1,99 +1,132 @@
-/* WASP Android event API, called by the native APK only (no web JS writer).
- * Returns null for all non-telemetry routes. Attach before the existing router.
- * Unauthenticated internet endpoints cannot attest that an APK is genuine.
+/* Native Android installation and presence telemetry, on the permanent workers.dev host.
+ * The website only reads anonymous aggregate statistics. A raw installation UUID
+ * is HMAC-hashed before storage. HTTP clients cannot be cryptographically attested.
  */
 const ROOT='/api/wasp-android/telemetry';
-const VERSIONS=/^[A-Za-z0-9][A-Za-z0-9.+_-]{0,63}$/;
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const JSON_HEADERS={'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'};
-const reply=(x,status=200,extra={})=>new Response(JSON.stringify(x),{status,headers:{...JSON_HEADERS,...extra}});
-const modes=new Set(['daily','weekly','monthly','yearly','all']);
-const allowedOrigin=new Set(['https://playy.online','https://www.playy.online','https://playy.kirbydepaz1236834.workers.dev']);
-const utc=d=>d.toISOString();
-const dateBucket=(iso,mode)=>mode==='daily'?iso.slice(0,13)+':00':mode==='yearly'?iso.slice(0,7):iso.slice(0,10);
-function keys(mode,now){
-  if(mode==='all')return null;
-  const n=mode==='daily'?24:mode==='weekly'?7:mode==='monthly'?30:12;
-  const base=new Date(now);
-  if(mode==='daily')base.setUTCMinutes(0,0,0);
-  else if(mode==='yearly')base.setUTCDate(1),base.setUTCHours(0,0,0,0);
-  else base.setUTCHours(0,0,0,0);
-  const out=[];
-  for(let i=n-1;i>=0;i--){
-    const d=new Date(base);
-    if(mode==='daily')d.setUTCHours(d.getUTCHours()-i);
-    else if(mode==='yearly')d.setUTCMonth(d.getUTCMonth()-i);
-    else d.setUTCDate(d.getUTCDate()-i);
-    out.push(dateBucket(utc(d),mode));
-  }
-  return out;
+const VERSION=/^[A-Za-z0-9][A-Za-z0-9.+_-]{0,63}$/;
+const MODES=new Set(['daily','weekly','monthly','yearly','all']);
+const ORIGINS=new Set(['https://playy.online','https://www.playy.online','https://playy.kirbydepaz1236834.workers.dev']);
+const HEADERS={'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'};
+const reply=(value,status=200,headers={})=>new Response(JSON.stringify(value),{status,headers:{...HEADERS,...headers}});
+const iso=(d)=>d.toISOString();
+const bucket=(date,unit)=>unit==='hour'?date.slice(0,13)+':00':unit==='month'?date.slice(0,7):date.slice(0,10);
+function bucketUnit(period,allStart,now){
+  if(period!=='all') return period==='daily'?'hour':period==='yearly'?'month':'day';
+  return now.getTime()-new Date(allStart||now).getTime()>180*86400000?'month':'day';
 }
+function buckets(period,now,allStart){
+  const unit=bucketUnit(period,allStart,now);
+  const base=new Date(now);
+  if(unit==='hour')base.setUTCMinutes(0,0,0);
+  else {base.setUTCHours(0,0,0,0);if(unit==='month')base.setUTCDate(1);}
+  let count=period==='daily'?24:period==='weekly'?7:period==='monthly'?30:period==='yearly'?12:1;
+  if(period==='all'&&allStart){
+    const first=new Date(allStart);
+    count=unit==='month'?(base.getUTCFullYear()-first.getUTCFullYear())*12+(base.getUTCMonth()-first.getUTCMonth())+1:
+      Math.floor((base.getTime()-Date.UTC(first.getUTCFullYear(),first.getUTCMonth(),first.getUTCDate()))/86400000)+1;
+  }
+  // Keep response bounded even if an installation has a malformed historical date.
+  count=Math.max(1,Math.min(count,500));
+  return Array.from({length:count},(_,i)=>{
+    const d=new Date(base);
+    const offset=i-count+1;
+    if(unit==='hour')d.setUTCHours(d.getUTCHours()+offset);
+    else if(unit==='month')d.setUTCMonth(d.getUTCMonth()+offset);
+    else d.setUTCDate(d.getUTCDate()+offset);
+    return bucket(iso(d),unit);
+  });
+}
+const begin=(key,unit)=>unit==='hour'?key+':00.000Z':unit==='month'?key+'-01T00:00:00.000Z':key+'T00:00:00.000Z';
+const expr=(column,unit)=>unit==='hour'?`substr(${column},1,13)||':00'`:unit==='month'?`substr(${column},1,7)`:`substr(${column},1,10)`;
 async function hashId(id,env){
   const secret=env.TELEMETRY_HASH_SECRET;
   if(typeof secret!=='string'||secret.length<32)throw Error('Missing TELEMETRY_HASH_SECRET');
   const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
-  const b=new Uint8Array(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(id)));
-  return [...b].map(x=>x.toString(16).padStart(2,'0')).join('');
+  const signature=new Uint8Array(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(id)));
+  return [...signature].map(n=>n.toString(16).padStart(2,'0')).join('');
 }
-async function stats(env,mode){
+async function stats(env,period){
   const db=env.ANDROID_TELEMETRY;
-  const [installTotal,updateTotal,distribution]=await Promise.all([
+  const now=new Date(), nowIso=iso(now);
+  const ago=hours=>iso(new Date(now.getTime()-hours*3600000));
+  const [totals,latest,activity,earliest]=await Promise.all([
     db.prepare('SELECT COUNT(*) AS n FROM android_installs').first(),
-    db.prepare("SELECT COUNT(*) AS n FROM android_install_versions WHERE event_kind='updated'").first(),
-    db.prepare('SELECT current_version AS version,COUNT(*) AS installs FROM android_installs GROUP BY current_version ORDER BY installs DESC LIMIT 30').all()
+    db.prepare('SELECT current_version_code AS code,current_version AS version FROM android_installs ORDER BY current_version_code DESC LIMIT 1').first(),
+    db.prepare('SELECT COUNT(CASE WHEN last_seen >= ? THEN 1 END) AS h24, COUNT(CASE WHEN last_seen >= ? THEN 1 END) AS d7,COUNT(CASE WHEN last_seen >= ? THEN 1 END) AS d30 FROM android_installs').bind(ago(24),ago(168),ago(720)).first(),
+    period==='all'?db.prepare('SELECT MIN(first_seen) AS first_seen FROM android_installs').first():Promise.resolve(null)
   ]);
-  const chartKeys=keys(mode,new Date());
-  const cut=chartKeys?chartKeys[0]:null;
-  const selectBucket=mode==='daily'?"substr(first_reported_at,1,13)||':00'":mode==='yearly'?"substr(first_reported_at,1,7)":"substr(first_reported_at,1,10)";
-  const where=cut? ' WHERE first_reported_at >= ?' : '';
-  // Count both first-launch and successful-update events per time bucket.
-  const sql=`SELECT ${selectBucket} AS bucket, SUM(CASE WHEN event_kind='first_launch' THEN 1 ELSE 0 END) AS installs, SUM(CASE WHEN event_kind='updated' THEN 1 ELSE 0 END) AS updates FROM android_install_versions${where} GROUP BY bucket ORDER BY bucket`;
-  const statement=db.prepare(sql);
-  const found=cut?await statement.bind(mode==='daily'?cut+':00.000Z':mode==='yearly'?cut+'-01T00:00:00.000Z':cut+'T00:00:00.000Z').all():await statement.all();
-  const lookup=new Map((found.results||[]).map(x=>[x.bucket,x]));
-  const series=(chartKeys||[...lookup.keys()]).map(bucket=>({bucket,installs:Number(lookup.get(bucket)?.installs||0),updates:Number(lookup.get(bucket)?.updates||0)}));
-  return {period:mode,timezone:'UTC',total_installs:Number(installTotal?.n||0),total_successful_updates:Number(updateTotal?.n||0),series,versions:distribution.results||[],definition:'First successful app launch per random installation; updates counted once per higher versionCode after an app launch'};
+  const keys=buckets(period,now,earliest?.first_seen),unit=bucketUnit(period,earliest?.first_seen,now);
+  const first=begin(keys[0],unit);
+  const latestCode=Number(latest?.code||0);
+  const basic=[
+    db.prepare('SELECT COUNT(*) AS n FROM android_installs WHERE current_version_code=?').bind(latestCode).first(),
+    db.prepare('SELECT COUNT(*) AS n FROM android_installs WHERE current_version_code=? AND last_seen >= ?').bind(latestCode,ago(720)).first(),
+    db.prepare(`SELECT ${expr('first_seen',unit)} AS bucket, COUNT(*) AS n FROM android_installs WHERE first_seen >= ? GROUP BY bucket ORDER BY bucket`).bind(first).all(),
+    db.prepare(`SELECT ${expr('first_reported_at',unit)} AS bucket, COUNT(*) AS n FROM android_install_versions WHERE version_code=? AND first_reported_at >= ? GROUP BY bucket ORDER BY bucket`).bind(latestCode,first).all(),
+    unit==='hour'
+      ?db.prepare(`SELECT hour_bucket AS bucket, COUNT(*) AS n FROM android_presence_hours WHERE hour_bucket >= ? GROUP BY bucket ORDER BY bucket`).bind(keys[0]).all()
+      :db.prepare(`SELECT ${unit==='month'?'substr(day_bucket,1,7)':'day_bucket'} AS bucket, COUNT(DISTINCT install_hash) AS n FROM android_presence_days WHERE day_bucket >= ? GROUP BY bucket ORDER BY bucket`).bind(unit==='month'?keys[0]+'-01':keys[0]).all()
+  ];
+  const [latestCount,latestActive,installRows,latestRows,presenceRows]=await Promise.all(basic);
+  const lookup=rows=>new Map((rows?.results||[]).map(row=>[row.bucket,Number(row.n||0)]));
+  const iMap=lookup(installRows), lMap=lookup(latestRows), aMap=lookup(presenceRows);
+  let installs=Number(totals?.n||0)-[...iMap.values()].reduce((a,b)=>a+b,0);
+  let upToDate=Number(latestCount?.n||0)-[...lMap.values()].reduce((a,b)=>a+b,0);
+  const series=keys.map(key=>{
+    const newInstalls=iMap.get(key)||0;
+    installs+=newInstalls;upToDate+=lMap.get(key)||0;
+    return {bucket:key,installs,latest:Math.max(0,Math.min(installs,upToDate)),new_installs:newInstalls,checkins:aMap.get(key)||0};
+  });
+  return {
+    period,timezone:'UTC',bucket_unit:unit,generated_at:nowIso,
+    total_installs:Number(totals?.n||0),active_24h:Number(activity?.h24||0),active_7d:Number(activity?.d7||0),active_30d:Number(activity?.d30||0),
+    latest_reported_version:latest?.version||null,latest_reported_version_code:latestCode,
+    latest_reported_installs:Number(latestCount?.n||0),latest_active_30d:Number(latestActive?.n||0),
+    period_new_installs:[...iMap.values()].reduce((a,b)=>a+b,0),
+    series,definition:'Registered installations are permanent random IDs; latest means highest version reported by any device, not independently checked against GitHub. Hourly network-constrained presence check-ins are deduplicated per installation per UTC hour; check-in timing is approximate.'
+  };
 }
 export async function handleWaspAndroidTelemetry(request,env){
-  const u=new URL(request.url);
-  if(u.pathname!==ROOT&&u.pathname!==ROOT+'/stats')return null;
+  const url=new URL(request.url);
+  if(url.pathname!==ROOT&&url.pathname!==ROOT+'/stats')return null;
   if(!env.ANDROID_TELEMETRY)return reply({error:'ANDROID_TELEMETRY D1 not bound'},503);
-  if(u.pathname===ROOT+'/stats'){
+  if(url.pathname===ROOT+'/stats'){
     if(request.method!=='GET')return reply({error:'Method not allowed'},405);
-    const mode=u.searchParams.get('period')||'weekly';
-    if(!modes.has(mode))return reply({error:'Invalid period'},400);
-    try{
-      const origin=request.headers.get('Origin');
-      const extra=origin&&allowedOrigin.has(origin)?{'access-control-allow-origin':origin,'vary':'Origin'}:{};
-      return reply(await stats(env,mode),200,extra);
-    }catch(e){console.error('Stats error',e);return reply({error:'Stats unavailable'},503);}
+    const mode=url.searchParams.get('period')||'daily';
+    if(!MODES.has(mode))return reply({error:'Invalid period'},400);
+    const origin=request.headers.get('Origin');
+    const extra=origin&&ORIGINS.has(origin)?{'access-control-allow-origin':origin,'vary':'Origin'}:{};
+    try{return reply(await stats(env,mode),200,extra);}catch(error){console.error('Stats error',error);return reply({error:'Stats unavailable'},503,extra);}
   }
   if(request.method!=='POST')return reply({error:'Method not allowed'},405);
-  // Browsers cannot normally submit cross-origin JSON without a preflight, but
-  // Origin/User-Agent checks are NOT security/attestation and can be forged.
   if(request.headers.get('Origin'))return reply({error:'Browser-origin requests not accepted'},403);
   if(!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||''))return reply({error:'JSON required'},415);
-  let p;
+  let payload;
+  try{const raw=await request.text();if(raw.length>1024)return reply({error:'Payload too large'},413);payload=JSON.parse(raw);}
+  catch{return reply({error:'Invalid JSON'},400);}
+  if(!payload||typeof payload!=='object'||!UUID.test(payload.install_id||'')||typeof payload.version_name!=='string'||!VERSION.test(payload.version_name)||!Number.isSafeInteger(payload.version_code)||payload.version_code<1||payload.version_code>2147483647||(payload.event_type!==undefined&&payload.event_type!=='presence'))return reply({error:'Invalid event'},400);
   try{
-    const raw=await request.text();
-    if(raw.length>1024)return reply({error:'Payload too large'},413);
-    p=JSON.parse(raw);
-  }catch{return reply({error:'Invalid JSON'},400);}
-  if(!p||typeof p!=='object'||!UUID.test(p.install_id||'')||typeof p.version_name!=='string'||!VERSIONS.test(p.version_name)||!Number.isSafeInteger(p.version_code)||p.version_code<1||p.version_code>2147483647)return reply({error:'Invalid event'},400);
-  try{
-    const id=await hashId(p.install_id,env);
-    const now=new Date().toISOString();
-    // D1's batch is transactional. Guard against downgraded versions and duplicates.
-    // INSERT OR IGNORE in the version table ensures retry doesn't double count.
+    const hash=await hashId(payload.install_id,env), now=iso(new Date());
     const db=env.ANDROID_TELEMETRY;
-    const old=await db.prepare('SELECT current_version_code AS code FROM android_installs WHERE install_hash=?').bind(id).first();
-    if(old&&p.version_code<=old.code)return reply({ok:true,recorded:false});
-    const kind=old?'updated':'first_launch';
-    await db.batch([
-      db.prepare('INSERT OR IGNORE INTO android_installs(install_hash,first_seen,last_seen,current_version,current_version_code,updated_at) VALUES(?,?,?,?,?,?)').bind(id,now,now,p.version_name,p.version_code,now),
-      db.prepare('UPDATE android_installs SET last_seen=?,current_version=?,current_version_code=?,updated_at=? WHERE install_hash=? AND current_version_code < ?').bind(now,p.version_name,p.version_code,now,id,p.version_code),
-      db.prepare('INSERT OR IGNORE INTO android_install_versions(install_hash,version_code,version_name,first_reported_at,event_kind) VALUES(?,?,?,?,?)').bind(id,p.version_code,p.version_name,now,kind)
-    ]);
-    return reply({ok:true,recorded:true,kind});
-  }catch(e){console.error('Telemetry ingestion error',e);return reply({error:'Ingestion unavailable'},503);}
+    const old=await db.prepare('SELECT current_version_code AS code FROM android_installs WHERE install_hash=?').bind(hash).first();
+    const isNew=!old, newer=!!old&&payload.version_code>Number(old.code);
+    const kind=isNew?'first_launch':newer?'updated':'checkin';
+    const sql=[];
+    if(isNew){
+      sql.push(db.prepare('INSERT OR IGNORE INTO android_installs(install_hash,first_seen,last_seen,current_version,current_version_code,updated_at) VALUES(?,?,?,?,?,?)').bind(hash,now,now,payload.version_name,payload.version_code,now));
+    }else if(newer){
+      sql.push(db.prepare('UPDATE android_installs SET last_seen=?,current_version=?,current_version_code=?,updated_at=? WHERE install_hash=? AND current_version_code < ?').bind(now,payload.version_name,payload.version_code,now,hash,payload.version_code));
+    }else{
+      sql.push(db.prepare('UPDATE android_installs SET last_seen=? WHERE install_hash=?').bind(now,hash));
+    }
+    if(isNew||newer){
+      sql.push(db.prepare('INSERT OR IGNORE INTO android_install_versions(install_hash,version_code,version_name,first_reported_at,event_kind) VALUES(?,?,?,?,?)').bind(hash,payload.version_code,payload.version_name,now,kind));
+    }
+    const hour=now.slice(0,13)+':00', day=now.slice(0,10);
+    sql.push(db.prepare('INSERT INTO android_presence_hours(install_hash,hour_bucket,version_code) VALUES(?,?,?) ON CONFLICT(install_hash,hour_bucket) DO UPDATE SET version_code=MAX(version_code,excluded.version_code)').bind(hash,hour,payload.version_code));
+    sql.push(db.prepare('INSERT INTO android_presence_days(install_hash,day_bucket,last_seen,version_code) VALUES(?,?,?,?) ON CONFLICT(install_hash,day_bucket) DO UPDATE SET last_seen=excluded.last_seen,version_code=MAX(version_code,excluded.version_code)').bind(hash,day,now,payload.version_code));
+    await db.batch(sql);
+    return reply({ok:true,recorded:isNew||newer,kind});
+  }catch(error){console.error('Telemetry ingestion error',error);return reply({error:'Ingestion unavailable'},503);}
 }

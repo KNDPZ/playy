@@ -18,7 +18,7 @@ test('widget uses app site design system and labels all five periods', () => {
     assert.ok(js.includes(text),text);
   assert.ok(!js.includes('19 months'));
   assert.ok(js.includes("toggle.addEventListener('click'"));
-  assert.ok(js.includes('if (expand)'));
+  assert.ok(js.includes('if(expand)'));
   assert.match(html,/\.wasp-telemetry-stat\{[^}]*var\(--paper2\)/);
   assert.match(html,/:root\[data-theme="light"\] \.wasp-telemetry-panel/);
   assert.ok(!/fetch\([^)]*,\s*\{[^}]*method\s*:\s*['\"]POST['\"]/.test(js));
