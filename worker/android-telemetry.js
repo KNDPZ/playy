@@ -31,7 +31,7 @@ function keys(mode,now){
 async function hashId(id,env){
   const secret=env.TELEMETRY_HASH_SECRET;
   if(typeof secret!=='string'||secret.length<32)throw Error('Missing TELEMETRY_HASH_SECRET');
-  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),'HMAC',false,['sign']);
+  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
   const b=new Uint8Array(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(id)));
   return [...b].map(x=>x.toString(16).padStart(2,'0')).join('');
 }
