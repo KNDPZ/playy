@@ -26,7 +26,7 @@ The website does not send POST events or contact Android devices. The **native A
 ## Verify after deployment
 
 - `https://playy.kirbydepaz1236834.workers.dev/` shows the homepage.
-- `/wasp` and `/wasp.html` show the Android section plus the empty chart.
+- `/wasp` serves the unified WASP page with Android section plus the chart. `/wasp.html` redirects once to `/wasp` as the canonical path.
 - `/capturra.html` and `/wasp-assets/...` still load.
 - GET `/api/wasp-android/telemetry/stats?period=weekly` returns JSON with zero counts initially.
 - No POST is emitted from browsing the website. Android sends POST only at first successful launch / first launch after versionCode increases.

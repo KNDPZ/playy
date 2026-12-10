@@ -7,10 +7,9 @@
     "directory": "./public",
     "binding": "ASSETS",
     "run_worker_first": [
-      "/api/wasp-android/*",
-      "/wasp",
-      "/wasp/"
-    ]
+      "/api/wasp-android/*"
+    ],
+    "html_handling": "auto-trailing-slash"
   },
   "d1_databases": [
     {
