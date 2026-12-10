@@ -110,6 +110,54 @@ footer{margin-top:auto;border-top:1px solid var(--line);padding:25px 0 31px}.foo
 .wasp-android-lightbox-status{font:11px var(--mono);color:#A2B098;margin:0;text-align:center}
 @media(max-width:420px){.wasp-android-gallery .android-device{width:min(250px,100%)}.wasp-android-lightbox{padding:10px}.wasp-android-lightbox-stage{gap:3px}.wasp-android-lightbox-stage img{max-width:calc(100vw - 116px)}.wasp-android-lightbox-stage .wasp-android-slide-arrow{width:30px;height:30px;flex-basis:30px}}
 @media(prefers-reduced-motion:reduce){.wasp-android-dot,.wasp-android-slide-arrow,.wasp-android-screen-trigger img{transition:none}}
+/* WASP Android public install telemetry — themed, collapsed until the visitor opens it. */
+.wasp-telemetry-reveal{display:flex;margin-top:23px}
+.wasp-telemetry-toggle{appearance:none;display:flex;align-items:center;text-align:left;gap:12px;width:min(100%,360px);padding:12px 15px;border:1px solid var(--card-line);border-radius:12px;background:var(--paper2);color:var(--ink);font-family:var(--body);cursor:pointer;transition:border-color .2s ease,background .2s ease,transform .2s ease}
+.wasp-telemetry-toggle:hover{border-color:var(--amber);background:var(--card);transform:translateY(-1px)}
+.wasp-telemetry-toggle:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.wasp-telemetry-toggle[aria-expanded="true"]{border-color:var(--amber);background:var(--card)}
+.wasp-telemetry-toggle-symbol{display:grid;place-items:center;width:37px;height:37px;flex:0 0 37px;border:1px solid var(--card-line);border-radius:9px;color:var(--amber);background:var(--paper);font-size:21px}
+.wasp-telemetry-toggle-copy{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.wasp-telemetry-toggle-copy strong{font:700 13px/1.35 var(--display);letter-spacing:-.01em}
+.wasp-telemetry-toggle-copy small{font:11px/1.4 var(--mono);color:var(--slate)}
+.wasp-telemetry-chevron{color:var(--amber);font:24px/1 var(--body);transition:transform .2s ease}
+.wasp-telemetry-toggle[aria-expanded="true"] .wasp-telemetry-chevron{transform:rotate(180deg)}
+.wasp-telemetry-panel[hidden]{display:none!important}
+.wasp-telemetry-panel{--wasp-install-line:#D4FA65;--wasp-update-line:#E3A83A;margin-top:18px;border:1px solid var(--card-line);border-radius:18px;padding:clamp(19px,3.5vw,32px);background:linear-gradient(120deg,rgba(212,250,101,.035),transparent 55%),var(--card);box-shadow:var(--shadow);color:var(--ink)}
+:root[data-theme="light"] .wasp-telemetry-panel{--wasp-install-line:#4F7411;--wasp-update-line:#A66A07;background:var(--card)}
+.wasp-telemetry-header{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;flex-wrap:wrap}
+.wasp-telemetry-eyebrow{font:600 10px/1.5 var(--mono);text-transform:uppercase;letter-spacing:.11em;color:var(--amber);margin:0 0 7px}
+.wasp-telemetry-heading{font:700 clamp(19px,2.7vw,25px)/1.22 var(--display);letter-spacing:-.025em;margin:0}
+.wasp-telemetry-description{font:13px/1.55 var(--body);color:var(--slate);margin:9px 0 0;max-width:56ch}
+.wasp-telemetry-badge{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--card-line);border-radius:999px;padding:7px 11px;color:var(--slate);font:10px var(--mono);white-space:nowrap}
+.wasp-telemetry-badge:before{content:'';width:7px;height:7px;border-radius:50%;background:var(--wasp-install-line)}
+.wasp-telemetry-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:24px 0 19px}
+.wasp-telemetry-stat{border:1px solid var(--card-line);border-radius:12px;background:var(--paper2);padding:17px 19px;min-width:0}
+.wasp-telemetry-stat-label{display:block;font:11px/1.45 var(--mono);color:var(--slate);margin-bottom:7px}
+.wasp-telemetry-stat-value{display:block;font:700 clamp(25px,3.5vw,37px)/1.2 var(--display);font-variant-numeric:tabular-nums;letter-spacing:-.03em;color:var(--ink)}
+.wasp-telemetry-periods{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:0 0 19px;border-bottom:1px solid var(--line)}
+.wasp-telemetry-period{appearance:none;cursor:pointer;border:1px solid var(--card-line);background:var(--paper2);border-radius:8px;color:var(--slate);padding:9px 14px;min-height:39px;font:600 11.5px var(--mono);transition:color .15s,border-color .15s,background .15s}
+.wasp-telemetry-period:hover{color:var(--ink);border-color:var(--amber)}
+.wasp-telemetry-period[aria-pressed="true"]{background:var(--amber);border-color:var(--amber);color:var(--night)}
+:root[data-theme="light"] .wasp-telemetry-period[aria-pressed="true"]{color:white}
+.wasp-telemetry-period:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.wasp-telemetry-graph-top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-top:21px}
+.wasp-telemetry-period-detail{font:11px/1.5 var(--mono);color:var(--slate)}
+.wasp-telemetry-legend{display:flex;flex-wrap:wrap;gap:16px;color:var(--slate);font:11px/1.4 var(--mono)}
+.wasp-telemetry-legend span{display:inline-flex;align-items:center;gap:7px}
+.wasp-telemetry-legend span:before{content:'';width:10px;height:3px;border-radius:5px;background:var(--wasp-install-line)}
+.wasp-telemetry-legend .wasp-telemetry-updates:before{background:var(--wasp-update-line)}
+.wasp-telemetry-plot{width:100%;margin-top:12px}
+.wasp-telemetry-chart{display:block;width:100%;height:auto;max-height:320px;overflow:visible}
+.wasp-telemetry-gridline{stroke:var(--line);stroke-width:1}
+.wasp-telemetry-axis-label{fill:var(--slate);font:12px var(--mono)}
+.wasp-telemetry-chart-line{fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.wasp-telemetry-chart-line.installs{stroke:var(--wasp-install-line)}
+.wasp-telemetry-chart-line.updates{stroke:var(--wasp-update-line)}
+.wasp-telemetry-plot-status{color:var(--slate);font:12px/1.5 var(--body);margin:7px 0 0;min-height:18px}
+.wasp-telemetry-footer{font:11px/1.7 var(--mono);color:var(--slate);margin:20px 0 0;padding-top:14px;border-top:1px solid var(--line)}
+@media(max-width:560px){.wasp-telemetry-plot{overflow-x:auto;padding-bottom:7px}.wasp-telemetry-chart{min-width:620px}.wasp-telemetry-summary{gap:8px;margin-top:19px}.wasp-telemetry-stat{padding:13px}.wasp-telemetry-periods{gap:6px}.wasp-telemetry-period{padding:8px 9px;flex:1 1 auto}.wasp-telemetry-legend{gap:10px}.wasp-telemetry-graph-top{gap:7px}.wasp-telemetry-panel{padding:17px 13px}}
+@media(prefers-reduced-motion:reduce){.wasp-telemetry-toggle,.wasp-telemetry-chevron,.wasp-telemetry-period{transition:none}}
 </style>
 </head>
 <body>
@@ -190,6 +238,13 @@ footer{margin-top:auto;border-top:1px solid var(--line);padding:25px 0 31px}.foo
      <a class="btn ghost" href="https://github.com/KNDPZ/WASP-mobile/releases/latest" target="_blank" rel="noopener noreferrer">View latest release ↗</a>
     </div>
     <p class="wasp-android-note">Android 8.0 or newer · APK distributed through GitHub Releases · Active development. Android may ask permission to install apps from your browser. Only install APKs from the official release page.</p>
+    <div class="wasp-telemetry-reveal">
+     <button class="wasp-telemetry-toggle" type="button" id="waspTelemetryToggle" aria-controls="waspTelemetryPanel" aria-expanded="false">
+      <span class="wasp-telemetry-toggle-symbol" aria-hidden="true">▥</span>
+      <span class="wasp-telemetry-toggle-copy"><strong id="waspTelemetryToggleTitle">How popular are we getting?</strong><small id="waspTelemetryToggleHint">View install telemetry</small></span>
+      <span class="wasp-telemetry-chevron" aria-hidden="true">⌄</span>
+     </button>
+    </div>
    </div>
    <div class="wasp-android-visual">
     <div class="wasp-android-gallery" id="waspAndroidGallery" role="region" aria-roledescription="carousel" aria-label="WASP Android app screenshot gallery" tabindex="0">
@@ -215,6 +270,9 @@ footer{margin-top:auto;border-top:1px solid var(--line);padding:25px 0 31px}.foo
     </div>
    </div>
   </div>
+  <div class="wasp-telemetry-panel" id="waspTelemetryPanel" hidden aria-label="WASP Android public telemetry">
+   <div id="wasp-android-telemetry"></div>
+  </div>
  </section>
  <dialog class="wasp-android-lightbox" id="waspAndroidLightbox" aria-label="Enlarged WASP Android screenshots">
   <div class="wasp-android-lightbox-content">
@@ -227,7 +285,6 @@ footer{margin-top:auto;border-top:1px solid var(--line);padding:25px 0 31px}.foo
    <p class="wasp-android-lightbox-status" id="waspAndroidLightboxStatus">1 of 6 · Use arrow keys to browse</p>
   </div>
  </dialog>
- <div id="wasp-android-telemetry" aria-label="Public WASP Android installation and update statistics"></div>
  <section id="mobile">
   <div class="seclab"><h2>Use other mobile players</h2><span class="rule"></span><span class="note">optional Mobile Bridge · Subsonic / OpenSubsonic</span></div>
   <div class="two-col">

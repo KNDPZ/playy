@@ -13,7 +13,7 @@ const utc=d=>d.toISOString();
 const dateBucket=(iso,mode)=>mode==='daily'?iso.slice(0,13)+':00':mode==='yearly'?iso.slice(0,7):iso.slice(0,10);
 function keys(mode,now){
   if(mode==='all')return null;
-  const n=mode==='daily'?24:mode==='weekly'?7:mode==='monthly'?30:19;
+  const n=mode==='daily'?24:mode==='weekly'?7:mode==='monthly'?30:12;
   const base=new Date(now);
   if(mode==='daily')base.setUTCMinutes(0,0,0);
   else if(mode==='yearly')base.setUTCDate(1),base.setUTCHours(0,0,0,0);
